@@ -1,2 +1,5 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+
+# コード規約 1.2：C#ファイルは改行LF（CIのコード規約チェックと一致させる）
+*.cs text eol=lf
