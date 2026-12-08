@@ -1,0 +1,136 @@
+# PRチェック（コード規約 CONTRIBUTING.md 第10章。規約書はリポジトリ外で管理）
+# develop へのPRで、コード規約・コンパイル/テスト・ビルド（Windows / WebGL）を確認する。
+# 必要なSecrets（Settings → Secrets and variables → Actions）:
+#   UNITY_LICENSE  … Unity_lic.ulf の中身
+#   UNITY_EMAIL    … Unityアカウントのメールアドレス
+#   UNITY_PASSWORD … Unityアカウントのパスワード
+name: PR Check
+
+on:
+  pull_request:
+    branches: [develop]
+  workflow_dispatch:
+
+# 同じPRに新しいPushが来たら、古い実行は止めて時間を節約する
+concurrency:
+  group: pr-check-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  # 1. コード規約（命名・波括弧・アクセス修飾子・インデント・改行）
+  #    Unityライセンス不要。.editorconfig の warning 以上を失敗扱いにする。
+  code-style:
+    name: code-style
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      # Unityが生成する .csproj はGit管理外なので、チェック専用の .csproj をその場で作る。
+      # 規約 0章・10章に従い、外部アセット・テンプレートは対象外にする。
+      - name: Create check project
+        run: |
+          cat > CodeStyleCheck.csproj <<'XML'
+          <Project Sdk="Microsoft.NET.Sdk">
+            <PropertyGroup>
+              <TargetFramework>netstandard2.1</TargetFramework>
+              <LangVersion>9.0</LangVersion>
+              <EnableDefaultItems>false</EnableDefaultItems>
+              <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+            </PropertyGroup>
+            <ItemGroup>
+              <Compile Include="Assets/**/*.cs"
+                       Exclude="Assets/TutorialInfo/**;Assets/Plugins/**;Assets/ThirdParty/**;Assets/Samples/**;Assets/TextMesh Pro/**" />
+            </ItemGroup>
+          </Project>
+          XML
+
+      - name: Check whitespace (indent / LF / final newline)
+        run: dotnet format whitespace CodeStyleCheck.csproj --verify-no-changes -v diag
+
+      - name: Check naming and style rules
+        run: dotnet format style CodeStyleCheck.csproj --verify-no-changes --severity warn -v diag
+
+  # 2. コンパイル（Editorスクリプト含む）＋ EditModeテスト
+  compile-and-test:
+    name: compile-and-test
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/cache@v4
+        with:
+          path: Library
+          key: Library-test-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
+          restore-keys: |
+            Library-test-
+
+      - uses: game-ci/unity-test-runner@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          testMode: editmode
+          artifactsPath: test-results
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-results
+          path: test-results
+          retention-days: 7
+
+  # 3. ビルド確認（Windows / WebGL）
+  build:
+    name: build (${{ matrix.targetPlatform }})
+    needs: compile-and-test
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        targetPlatform:
+          - StandaloneWindows64
+          - WebGL
+    steps:
+      # Unityのイメージは大きいので、ランナーの空き容量を確保する
+      - uses: jlumbroso/free-disk-space@v1.3.1
+        with:
+          tool-cache: false
+          android: true
+          dotnet: true
+          haskell: true
+          large-packages: false
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/cache@v4
+        with:
+          path: Library
+          key: Library-${{ matrix.targetPlatform }}-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
+          restore-keys: |
+            Library-${{ matrix.targetPlatform }}-
+
+      - uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          targetPlatform: ${{ matrix.targetPlatform }}
+
+      # PRで動作確認できるよう、ビルド成果物を短期間だけ保存する
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Build-${{ matrix.targetPlatform }}
+          path: build/${{ matrix.targetPlatform }}
+          retention-days: 3

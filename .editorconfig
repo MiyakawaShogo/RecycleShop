@@ -1,0 +1,105 @@
+# リサイクルショップシミュレーター（仮） / 分割配布版 1.2
+# 導入・検証手順: 規約書 CONTRIBUTING.md 第10章（規約書はリポジトリ外のチーム共有場所で管理）
+# 規約の最小設定。生成コード・外部アセットは一括整形しない。
+root = true
+
+[*.cs]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+indent_style = space
+indent_size = 4
+trim_trailing_whitespace = true
+
+csharp_new_line_before_open_brace = all
+csharp_prefer_braces = true:warning
+dotnet_style_require_accessibility_modifiers = for_non_interface_members:warning
+
+# switch：caseラベルとcase内の処理をインデントする（コード規約 1.2）
+csharp_indent_switch_labels = true
+csharp_indent_case_contents = true
+
+# ---- 命名（コード規約 1.1） ----
+# 命名ルールは、対象が狭い（修飾子・アクセス範囲の指定が多い）ものから優先して適用される。
+
+# 定数：UPPER_SNAKE_CASE（例：MAX_ITEM_COUNT）
+# 他のルールより優先させるため、アクセス範囲ごとに const 修飾子付きのルールを定義する。
+dotnet_naming_style.upper_snake.capitalization = all_upper
+dotnet_naming_style.upper_snake.word_separator = _
+
+dotnet_naming_rule.constants_nonprivate.symbols = constants_nonprivate
+dotnet_naming_rule.constants_nonprivate.style = upper_snake
+dotnet_naming_rule.constants_nonprivate.severity = warning
+dotnet_naming_symbols.constants_nonprivate.applicable_kinds = field
+dotnet_naming_symbols.constants_nonprivate.applicable_accessibilities = public, internal, protected, protected_internal, private_protected
+dotnet_naming_symbols.constants_nonprivate.required_modifiers = const
+
+dotnet_naming_rule.constants_private.symbols = constants_private
+dotnet_naming_rule.constants_private.style = upper_snake
+dotnet_naming_rule.constants_private.severity = warning
+dotnet_naming_symbols.constants_private.applicable_kinds = field
+dotnet_naming_symbols.constants_private.applicable_accessibilities = private
+dotnet_naming_symbols.constants_private.required_modifiers = const
+
+dotnet_naming_rule.constants_local.symbols = constants_local
+dotnet_naming_rule.constants_local.style = upper_snake
+dotnet_naming_rule.constants_local.severity = warning
+dotnet_naming_symbols.constants_local.applicable_kinds = local
+dotnet_naming_symbols.constants_local.required_modifiers = const
+
+# privateの通常フィールドとreadonlyフィールド：_camelCase（例：_currentMoney）
+dotnet_naming_rule.private_fields.symbols = private_fields
+dotnet_naming_rule.private_fields.style = underscore_camel
+dotnet_naming_rule.private_fields.severity = warning
+dotnet_naming_symbols.private_fields.applicable_kinds = field
+dotnet_naming_symbols.private_fields.applicable_accessibilities = private
+dotnet_naming_style.underscore_camel.required_prefix = _
+dotnet_naming_style.underscore_camel.capitalization = camel_case
+
+# インターフェース：I + PascalCase（例：IInteractable）
+dotnet_naming_rule.interfaces.symbols = interfaces
+dotnet_naming_rule.interfaces.style = interface_style
+dotnet_naming_rule.interfaces.severity = warning
+dotnet_naming_symbols.interfaces.applicable_kinds = interface
+dotnet_naming_style.interface_style.required_prefix = I
+dotnet_naming_style.interface_style.capitalization = pascal_case
+
+# 抽象クラス：Base + PascalCase（例：BaseCustomer）
+dotnet_naming_style.base_pascal.required_prefix = Base
+dotnet_naming_style.base_pascal.capitalization = pascal_case
+
+dotnet_naming_rule.abstract_nonprivate.symbols = abstract_nonprivate
+dotnet_naming_rule.abstract_nonprivate.style = base_pascal
+dotnet_naming_rule.abstract_nonprivate.severity = warning
+dotnet_naming_symbols.abstract_nonprivate.applicable_kinds = class
+dotnet_naming_symbols.abstract_nonprivate.applicable_accessibilities = public, internal, protected, protected_internal, private_protected
+dotnet_naming_symbols.abstract_nonprivate.required_modifiers = abstract
+
+dotnet_naming_rule.abstract_private.symbols = abstract_private
+dotnet_naming_rule.abstract_private.style = base_pascal
+dotnet_naming_rule.abstract_private.severity = warning
+dotnet_naming_symbols.abstract_private.applicable_kinds = class
+dotnet_naming_symbols.abstract_private.applicable_accessibilities = private
+dotnet_naming_symbols.abstract_private.required_modifiers = abstract
+
+# 型・メソッド・プロパティ・イベント・enum値・publicフィールド：PascalCase（イベントに On は付けない。例：MoneyChanged）
+dotnet_naming_rule.pascal_members.symbols = pascal_members
+dotnet_naming_rule.pascal_members.style = pascal_case
+dotnet_naming_rule.pascal_members.severity = warning
+dotnet_naming_symbols.pascal_members.applicable_kinds = namespace, class, struct, enum, delegate, method, property, event, field
+dotnet_naming_symbols.pascal_members.applicable_accessibilities = public, internal, protected, protected_internal, private_protected
+dotnet_naming_style.pascal_case.capitalization = pascal_case
+
+# privateメソッド・プロパティ：PascalCase（privateフィールドは上の_camelCaseが適用される）
+dotnet_naming_rule.private_methods.symbols = private_methods
+dotnet_naming_rule.private_methods.style = pascal_case
+dotnet_naming_rule.private_methods.severity = warning
+dotnet_naming_symbols.private_methods.applicable_kinds = method, property, event, class, struct, enum, delegate
+dotnet_naming_symbols.private_methods.applicable_accessibilities = private
+
+# ローカル変数・引数：camelCase（例：purchasePrice）
+dotnet_naming_rule.locals_and_parameters.symbols = locals_and_parameters
+dotnet_naming_rule.locals_and_parameters.style = camel_case
+dotnet_naming_rule.locals_and_parameters.severity = warning
+dotnet_naming_symbols.locals_and_parameters.applicable_kinds = parameter, local
+dotnet_naming_style.camel_case.capitalization = camel_case
